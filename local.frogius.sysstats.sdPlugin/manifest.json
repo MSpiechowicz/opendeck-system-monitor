@@ -38,10 +38,10 @@
       ]
     },
     {
-      "Name": "RAM Usage",
-      "UUID": "local.frogius.sysstats.ram",
-      "Icon": "icons/ram",
-      "Tooltip": "RAM used/total + % (green memory key)",
+      "Name": "CPU Temp",
+      "UUID": "local.frogius.sysstats.cputemp",
+      "Icon": "icons/cpu-temp",
+      "Tooltip": "CPU package temperature in °C (amber key)",
       "Controllers": [
         "Keypad"
       ],
@@ -49,7 +49,7 @@
       "DisableAutomaticStates": true,
       "States": [
         {
-          "Image": "icons/key-ram",
+          "Image": "icons/key-cpu-temp",
           "Title": "",
           "ShowTitle": false
         }
@@ -74,24 +74,6 @@
       ]
     },
     {
-      "Name": "CPU Temp",
-      "UUID": "local.frogius.sysstats.cputemp",
-      "Icon": "icons/cpu-temp",
-      "Tooltip": "CPU package temperature in °C (amber key)",
-      "Controllers": [
-        "Keypad"
-      ],
-      "SupportedInMultiActions": true,
-      "DisableAutomaticStates": true,
-      "States": [
-        {
-          "Image": "icons/key-cpu-temp",
-          "Title": "",
-          "ShowTitle": false
-        }
-      ]
-    },
-    {
       "Name": "GPU Temp",
       "UUID": "local.frogius.sysstats.gputemp",
       "Icon": "icons/gpu-temp",
@@ -104,6 +86,24 @@
       "States": [
         {
           "Image": "icons/key-gpu-temp",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "Name": "RAM Usage",
+      "UUID": "local.frogius.sysstats.ram",
+      "Icon": "icons/ram",
+      "Tooltip": "RAM used/total + % (green memory key)",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "icons/key-ram",
           "Title": "",
           "ShowTitle": false
         }
