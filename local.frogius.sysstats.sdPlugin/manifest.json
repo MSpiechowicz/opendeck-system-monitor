@@ -4,7 +4,7 @@
   "Author": "frogius",
   "Version": "1.3.0",
   "Icon": "icon",
-  "Category": "System Stats",
+  "Category": "System Monitor",
   "CategoryIcon": "icon",
   "SDKVersion": 2,
   "CodePath": "run.sh",
