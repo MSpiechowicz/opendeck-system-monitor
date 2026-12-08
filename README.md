@@ -2,6 +2,8 @@
 
 **SystemMonitor** — a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that shows live system stats on Stream Deck keys. Linux, zero dependencies (plain Node.js ≥ 22, reads only `/proc` + sysfs).
 
+⬇️ **Download ready-to-install zip:** [`SystemMonitor-v1.3.0.zip`](https://github.com/MSpiechowicz/opendeck-system-monitor/raw/main/dist/SystemMonitor-v1.3.0.zip) (12 KB — direct download link; the file itself is at [`dist/SystemMonitor-v1.3.0.zip`](https://github.com/MSpiechowicz/opendeck-system-monitor/blob/main/dist/SystemMonitor-v1.3.0.zip))
+
 ## What it shows
 
 Each action is its own key tile with an accent colour, a big value, a sub-label and a utilisation bar:
@@ -26,7 +28,7 @@ Bar colour: green < 60, amber < 85, red ≥ 85 (% or °C). Missing sensor → `-
 
 ### Option A — from the zip (easiest)
 
-1. Download `dist/SystemMonitor-v1.3.0.zip` from this repo (`dist/` folder).
+1. Download [`dist/SystemMonitor-v1.3.0.zip`](https://github.com/MSpiechowicz/opendeck-system-monitor/raw/main/dist/SystemMonitor-v1.3.0.zip) (direct link at the top of this README, or the `dist/` folder → file → Download).
 2. In OpenDeck: **Plugins → Install from file** → pick the downloaded zip.
 3. Add actions from the **System Monitor** category to your keys — done, no restart needed.
 
