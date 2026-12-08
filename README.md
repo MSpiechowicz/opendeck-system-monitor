@@ -1,83 +1,82 @@
 # opendeck-system-monitor
 
-**SystemMonitor** — plugin do [OpenDeck](https://github.com/nekename/OpenDeck) pokazujący na żywo statystyki systemu na klawiszach Stream Decka. Linux, zero zależności (sam Node.js ≥ 22, czyta tylko `/proc` + sysfs).
+**SystemMonitor** — a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that shows live system stats on Stream Deck keys. Linux, zero dependencies (plain Node.js ≥ 22, reads only `/proc` + sysfs).
 
-## Co pokazuje
+## What it shows
 
-Każda akcja to osobny kafelek z kolorem akcentu, dużą wartością, opisem i paskiem wykorzystania:
+Each action is its own key tile with an accent colour, a big value, a sub-label and a utilisation bar:
 
-| Akcja | Kafel | Pokazuje |
+| Action | Tile | Shows |
 |---|---|---|
-| CPU Usage | `3%` / `CPU load` (cyan) | obciążenie CPU |
-| RAM Usage | `12.8` / `21% of 62 GB` (zielony) | użyty RAM w GB + % |
-| GPU Usage | `8%` / `GPU load` (pomarańczowy) | obciążenie GPU (amdgpu) |
-| CPU Temp | `33°C` / `CPU temp` (bursztyn) | temperatura CPU (hwmon: k10temp/coretemp/…) |
-| GPU Temp | `56°C` / `GPU temp` (czerwony) | temperatura GPU edge (amdgpu) |
+| CPU Usage | `3%` / `CPU load` (cyan) | CPU utilisation |
+| RAM Usage | `12.8` / `21% of 62 GB` (green) | used RAM in GB + % |
+| GPU Usage | `8%` / `GPU load` (orange) | GPU utilisation (amdgpu) |
+| CPU Temp | `33°C` / `CPU temp` (amber) | CPU package temp (hwmon: k10temp/coretemp/…) |
+| GPU Temp | `56°C` / `GPU temp` (red) | GPU edge temp (amdgpu) |
 
-Pasek zmienia kolor: zielony < 60, bursztyn < 85, czerwony ≥ 85 (% lub °C). Temperatura bez czujnika pokazuje `--°C`, GPU bez amdgpu pokazuje samo `--%`.
+Bar colour: green < 60, amber < 85, red ≥ 85 (% or °C). Missing sensor → `--°C`; no amdgpu → GPU shows `--%`.
 
-## Wymagania
+## Requirements
 
 - Linux + OpenDeck ≥ 6.0
-- Node.js ≥ 22 w systemie (wbudowany klient WebSocket; ścieżkę można nadpisać zmienną `SYSSTATS_NODE`)
-- opcjonalnie: sterownik `amdgpu` (GPU load/temp) i czujnik CPU w `hwmon`/`thermal` (CPU temp)
+- Node.js ≥ 22 on the system (built-in WebSocket client; override the path with the `SYSSTATS_NODE` env var)
+- optional: `amdgpu` driver (GPU load/temp) and a CPU sensor in `hwmon`/`thermal` (CPU temp)
 
-## Instalacja
+## Installation
 
-### Opcja A — zipa (najprostsza)
+### Option A — from the zip (easiest)
 
-1. Pobierz `dist/SystemMonitor-v1.3.0.zip` z tego repo (folder `dist/`).
-2. W OpenDeck: **Plugins → Install from file** → wybierz pobrany zip.
-3. Dodaj akcje z kategorii **System Monitor** na klawisze — gotowe, bez restartu.
+1. Download `dist/SystemMonitor-v1.3.0.zip` from this repo (`dist/` folder).
+2. In OpenDeck: **Plugins → Install from file** → pick the downloaded zip.
+3. Add actions from the **System Monitor** category to your keys — done, no restart needed.
 
-> Zip zawiera folder `local.frogius.sysstats.sdPlugin/` u root — takiego układu szuka ekstraktor OpenDecka. Nie wypakowuj go ręcznie przy instalacji z pliku.
+> The zip contains the `local.frogius.sysstats.sdPlugin/` folder at its root — that is the layout OpenDeck's zip extractor looks for. Don't unpack it manually when installing from file.
 
-### Opcja B — ze źródeł (git clone)
+### Option B — from source (git clone)
 
 ```bash
-# 1. Sklonuj repo i podlinkuj plugin do katalogu pluginów OpenDeck
+# 1. Clone the repo and link the plugin into OpenDeck's plugins directory
 git clone https://github.com/MSpiechowicz/opendeck-system-monitor.git
 cd opendeck-system-monitor
 ln -s "$PWD/local.frogius.sysstats.sdPlugin" ~/.config/opendeck/plugins/
 
-# (zamiast linku możesz też skopiować folder:
+# (instead of a symlink you can copy the folder:
 #  cp -r local.frogius.sysstats.sdPlugin ~/.config/opendeck/plugins/ )
 
-# 2. Zrestartuj OpenDeck
+# 2. Restart OpenDeck
 pkill -x opendeck || true
 setsid opendeck >/dev/null 2>&1 &
 ```
 
-> Nazwa folderu `local.frogius.sysstats.sdPlugin` to UUID pluginu — OpenDeck wymaga, żeby nazwa katalogu zgadzała się z UUID z `manifest.json`, dlatego mimo nazwy „SystemMonitor” folder zostaje nazwany jak UUID.
+> The folder is named `local.frogius.sysstats.sdPlugin` because that is the plugin UUID — OpenDeck requires the directory name to match the UUID from `manifest.json`, so even though the plugin is called „SystemMonitor”, the folder keeps the UUID name.
 
-4. W OpenDeck dodaj na klawisze akcje z kategorii **System Monitor** (CPU Usage, RAM Usage, GPU Usage, CPU Temp, GPU Temp) — kafelki odświeżają się co 1 s.
+4. In OpenDeck, add actions from the **System Monitor** category (CPU Usage, RAM Usage, GPU Usage, CPU Temp, GPU Temp) to your keys — tiles refresh every 1 s.
 
-## Budowanie zipa lokalnie
+## Building the zip locally
 
-Po każdej zmianie w pluginie:
+After any plugin change:
 
 ```bash
-./build-zip.sh   # tworzy dist/SystemMonitor-v<wersja-z-manifestu>.zip
+./build-zip.sh   # creates dist/SystemMonitor-v<version-from-manifest>.zip
 ```
 
+## How it works
 
-## Jak to działa
+`run.sh` launches `plugin.js` (Node, no `npm install`), which connects over a local WebSocket to OpenDeck (Stream Deck SDK v2 protocol) and sends each key's image as an SVG every second (`setImage`) plus the title in the software panel only (`setTitle`, target „software”, so it never overlaps the image on the physical key).
 
-`run.sh` uruchamia `plugin.js` (Node, bez żadnych `npm install`), a ten łączy się WebSocketem z lokalnym portem OpenDecka (protokół Stream Deck SDK v2) i co sekundę wysyła obraz kafelka jako SVG (`setImage`) + tytuł w panelu (`setTitle`, target „software”, żeby nie nachodził na obrazek na klawiszu fizycznym).
-
-## Struktura repo
+## Repo layout
 
 ```
-├── build-zip.sh                             # pakuje plugin do dist/SystemMonitor-v<wersja>.zip
-├── dist/SystemMonitor-v1.3.0.zip            # gotowy do instalacji: Plugins → Install from file
+├── build-zip.sh                             # packages the plugin into dist/SystemMonitor-v<version>.zip
+├── dist/SystemMonitor-v1.3.0.zip            # ready to install: Plugins → Install from file
 └── local.frogius.sysstats.sdPlugin/
-    ├── manifest.json      # definicja pluginu + 5 akcji (UUID local.frogius.sysstats.*)
-    ├── run.sh           # launcher: znajduje Node ≥ 22 i czyści env AppImage/Flatpak
-    ├── plugin.js        # cała logika: odczyt /proc + sysfs, render SVG, protokół SDK v2
-    ├── icon.svg         # ikona pluginu (kaferek z 3 słupkami CPU/RAM/GPU)
-    └── icons/           # ikony akcji i stanów klawiszy (SVG, styl kafelka)
+    ├── manifest.json      # plugin definition + 5 actions (UUID local.frogius.sysstats.*)
+    ├── run.sh           # launcher: finds Node ≥ 22 and scrubs AppImage/Flatpak env
+    ├── plugin.js        # all logic: /proc + sysfs reads, SVG rendering, SDK v2 protocol
+    ├── icon.svg         # plugin icon (tile with the SYS label)
+    └── icons/           # action/key icons (SVG, tile style)
 ```
 
-## Licencja
+## License
 
-Zobacz [LICENSE](LICENSE).
+See [LICENSE](LICENSE).
