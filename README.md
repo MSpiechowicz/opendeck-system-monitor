@@ -24,9 +24,19 @@ Pasek zmienia kolor: zielony < 60, bursztyn < 85, czerwony ≥ 85 (% lub °C). T
 
 ## Instalacja
 
+### Opcja A — zipa (najprostsza)
+
+1. Pobierz `dist/SystemMonitor-v1.3.0.zip` z tego repo (folder `dist/`).
+2. W OpenDeck: **Plugins → Install from file** → wybierz pobrany zip.
+3. Dodaj akcje z kategorii **System Monitor** na klawisze — gotowe, bez restartu.
+
+> Zip zawiera folder `local.frogius.sysstats.sdPlugin/` u root — takiego układu szuka ekstraktor OpenDecka. Nie wypakowuj go ręcznie przy instalacji z pliku.
+
+### Opcja B — ze źródeł (git clone)
+
 ```bash
 # 1. Sklonuj repo i podlinkuj plugin do katalogu pluginów OpenDeck
- git clone https://github.com/MSpiechowicz/opendeck-system-monitor.git
+git clone https://github.com/MSpiechowicz/opendeck-system-monitor.git
 cd opendeck-system-monitor
 ln -s "$PWD/local.frogius.sysstats.sdPlugin" ~/.config/opendeck/plugins/
 
@@ -40,7 +50,16 @@ setsid opendeck >/dev/null 2>&1 &
 
 > Nazwa folderu `local.frogius.sysstats.sdPlugin` to UUID pluginu — OpenDeck wymaga, żeby nazwa katalogu zgadzała się z UUID z `manifest.json`, dlatego mimo nazwy „SystemMonitor” folder zostaje nazwany jak UUID.
 
-3. W OpenDeck dodaj na klawisze akcje z kategorii **System Monitor** (CPU Usage, RAM Usage, GPU Usage, CPU Temp, GPU Temp) — kafelki odświeżają się co 1 s.
+4. W OpenDeck dodaj na klawisze akcje z kategorii **System Monitor** (CPU Usage, RAM Usage, GPU Usage, CPU Temp, GPU Temp) — kafelki odświeżają się co 1 s.
+
+## Budowanie zipa lokalnie
+
+Po każdej zmianie w pluginie:
+
+```bash
+./build-zip.sh   # tworzy dist/SystemMonitor-v<wersja-z-manifestu>.zip
+```
+
 
 ## Jak to działa
 
@@ -49,12 +68,14 @@ setsid opendeck >/dev/null 2>&1 &
 ## Struktura repo
 
 ```
-local.frogius.sysstats.sdPlugin/
-├── manifest.json      # definicja pluginu + 5 akcji (UUID local.frogius.sysstats.*)
-├── run.sh           # launcher: znajduje Node ≥ 22 i czyści env AppImage/Flatpak
-├── plugin.js        # cała logika: odczyt /proc + sysfs, render SVG, protokół SDK v2
-├── icon.svg         # ikona pluginu (kaferek z 3 słupkami CPU/RAM/GPU)
-└── icons/           # ikony akcji i stanów klawiszy (SVG, styl kafelka)
+├── build-zip.sh                             # pakuje plugin do dist/SystemMonitor-v<wersja>.zip
+├── dist/SystemMonitor-v1.3.0.zip            # gotowy do instalacji: Plugins → Install from file
+└── local.frogius.sysstats.sdPlugin/
+    ├── manifest.json      # definicja pluginu + 5 akcji (UUID local.frogius.sysstats.*)
+    ├── run.sh           # launcher: znajduje Node ≥ 22 i czyści env AppImage/Flatpak
+    ├── plugin.js        # cała logika: odczyt /proc + sysfs, render SVG, protokół SDK v2
+    ├── icon.svg         # ikona pluginu (kaferek z 3 słupkami CPU/RAM/GPU)
+    └── icons/           # ikony akcji i stanów klawiszy (SVG, styl kafelka)
 ```
 
 ## Licencja
