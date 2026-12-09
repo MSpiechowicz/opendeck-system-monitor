@@ -1,6 +1,6 @@
 # opendeck-system-monitor
 
-**SystemMonitor** — a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that shows live system stats on Stream Deck keys. Linux, a small native binary built on the [OpenAction API Rust crate](https://github.com/OpenActionAPI/rust): nothing else to install, reads only `/proc` + sysfs.
+**System Monitor** — a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that shows live system stats on Stream Deck keys. Linux, a small native binary built on the [OpenAction API Rust crate](https://github.com/OpenActionAPI/rust): nothing else to install, reads only `/proc` + sysfs.
 
 ⬇️ **Download ready-to-install zip:** [`SystemMonitor.zip`](https://github.com/MSpiechowicz/opendeck-system-monitor/releases/latest/download/SystemMonitor.zip) (always the latest version; release notes and older versions are on the [Releases page](https://github.com/MSpiechowicz/opendeck-system-monitor/releases/latest)).
 
@@ -34,7 +34,7 @@ The style is saved per key, so you can mix styles on one deck. **Use this style 
 
 ### Option A — from OpenDeck's plugin store (once listed)
 
-The plugin is submitted to the [OpenAction plugin catalogue](https://github.com/OpenActionAPI/plugins). Once it is accepted, open **Plugins** in OpenDeck, search for **SystemMonitor** and click install.
+The plugin is submitted to the [OpenAction plugin catalogue](https://github.com/OpenActionAPI/plugins). Once it is accepted, open **Plugins** in OpenDeck, search for **System Monitor** and click install.
 
 ### Option B — from the zip
 
@@ -63,7 +63,7 @@ pkill -x opendeck || true
 setsid opendeck >/dev/null 2>&1 &
 ```
 
-> The folder is named `io.github.mspiechowicz.systemmonitor.sdPlugin` because that is the plugin UUID — OpenDeck requires the directory name to match the UUID from `manifest.json`, so even though the plugin is called „SystemMonitor”, the folder keeps the UUID name.
+> The folder is named `io.github.mspiechowicz.systemmonitor.sdPlugin` because that is the plugin UUID — OpenDeck requires the directory name to match the UUID from `manifest.json`, so even though the plugin is called „System Monitor”, the folder keeps the UUID name.
 
 4. In OpenDeck, add actions from the **System Monitor** category (CPU Usage, RAM Usage, GPU Usage, CPU Temp, GPU Temp) to your keys — tiles refresh every 1 s.
 

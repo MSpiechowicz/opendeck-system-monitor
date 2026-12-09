@@ -1,5 +1,5 @@
 {
-  "Name": "SystemMonitor",
+  "Name": "System Monitor",
   "Description": "Live CPU, RAM and GPU usage + CPU and GPU temperature on Stream Deck keys, animated at ~10 fps: scrolling 60 s sparkline, liquid fill or liquid history, chosen per key. Linux, native binary, nothing else to install.",
   "Author": "frogius",
   "Version": "3.0.0",
