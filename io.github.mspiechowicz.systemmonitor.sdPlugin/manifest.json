@@ -2,7 +2,7 @@
   "Name": "SystemMonitor",
   "Description": "Live CPU, RAM and GPU utilisation + CPU and GPU temperature on Stream Deck keys, with per-metric icons and bars. Linux, zero dependencies.",
   "Author": "frogius",
-  "Version": "1.3.0",
+  "Version": "2.0.0",
   "Icon": "icon",
   "Category": "System Monitor",
   "CategoryIcon": "icon",
@@ -21,7 +21,7 @@
   "Actions": [
     {
       "Name": "CPU Usage",
-      "UUID": "local.frogius.sysstats.cpu",
+      "UUID": "io.github.mspiechowicz.systemmonitor.cpu",
       "Icon": "icons/cpu",
       "Tooltip": "CPU utilisation in % (cyan chip key)",
       "Controllers": [
@@ -39,7 +39,7 @@
     },
     {
       "Name": "CPU Temp",
-      "UUID": "local.frogius.sysstats.cputemp",
+      "UUID": "io.github.mspiechowicz.systemmonitor.cputemp",
       "Icon": "icons/cpu-temp",
       "Tooltip": "CPU package temperature in °C (amber key)",
       "Controllers": [
@@ -57,7 +57,7 @@
     },
     {
       "Name": "GPU Usage",
-      "UUID": "local.frogius.sysstats.gpu",
+      "UUID": "io.github.mspiechowicz.systemmonitor.gpu",
       "Icon": "icons/gpu",
       "Tooltip": "GPU utilisation in % (orange card key)",
       "Controllers": [
@@ -75,7 +75,7 @@
     },
     {
       "Name": "GPU Temp",
-      "UUID": "local.frogius.sysstats.gputemp",
+      "UUID": "io.github.mspiechowicz.systemmonitor.gputemp",
       "Icon": "icons/gpu-temp",
       "Tooltip": "GPU edge temperature in °C (red key)",
       "Controllers": [
@@ -93,7 +93,7 @@
     },
     {
       "Name": "RAM Usage",
-      "UUID": "local.frogius.sysstats.ram",
+      "UUID": "io.github.mspiechowicz.systemmonitor.ram",
       "Icon": "icons/ram",
       "Tooltip": "RAM used/total + % (green memory key)",
       "Controllers": [

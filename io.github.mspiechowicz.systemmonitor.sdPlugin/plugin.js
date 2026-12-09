@@ -2,7 +2,7 @@
 // Stream Deck SDK v2 protocol over the local WebSocket. Zero dependencies: Node >= 22
 // ships a global WebSocket client. Reads /proc + hwmon + amdgpu sysfs only.
 //
-// Actions (manifest): local.frogius.sysstats.{cpu,ram,gpu,cputemp,gputemp}
+// Actions (manifest): io.github.mspiechowicz.systemmonitor.{cpu,ram,gpu,cputemp,gputemp}
 // Each key gets its own accent colour + label so the metric is recognisable at a glance:
 //   CPU  cyan chip   RAM  green stick   GPU  orange card   CPU temp  amber   GPU temp  red
 
