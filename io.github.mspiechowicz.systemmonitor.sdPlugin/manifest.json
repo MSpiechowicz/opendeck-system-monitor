@@ -2,7 +2,7 @@
   "Name": "SystemMonitor",
   "Description": "Live CPU, RAM and GPU usage + CPU and GPU temperature on Stream Deck keys, animated at ~10 fps: scrolling 60 s sparkline, liquid fill or liquid history, chosen per key. Linux, zero dependencies.",
   "Author": "frogius",
-  "Version": "2.1.0",
+  "Version": "2.1.1",
   "Icon": "icon",
   "Category": "System Monitor",
   "CategoryIcon": "icon",
