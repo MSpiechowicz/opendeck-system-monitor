@@ -1,6 +1,6 @@
 # opendeck-system-monitor
 
-**SystemMonitor** — a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that shows live system stats on Stream Deck keys. Linux, zero dependencies (plain Node.js ≥ 22, reads only `/proc` + sysfs).
+**SystemMonitor** — a plugin for [OpenDeck](https://github.com/nekename/OpenDeck) that shows live system stats on Stream Deck keys. Linux, a small native binary built on the [OpenAction API Rust crate](https://github.com/OpenActionAPI/rust): nothing else to install, reads only `/proc` + sysfs.
 
 ⬇️ **Download ready-to-install zip:** [`SystemMonitor.zip`](https://github.com/MSpiechowicz/opendeck-system-monitor/releases/latest/download/SystemMonitor.zip) (always the latest version; release notes and older versions are on the [Releases page](https://github.com/MSpiechowicz/opendeck-system-monitor/releases/latest)).
 
@@ -27,8 +27,7 @@ The style is saved per key, so you can mix styles on one deck. **Use this style 
 
 ## Requirements
 
-- Linux + OpenDeck ≥ 6.0
-- Node.js ≥ 22 on the system (built-in WebSocket client; override the path with the `SYSSTATS_NODE` env var)
+- Linux (x86_64 or aarch64, glibc ≥ 2.35) + OpenDeck ≥ 6.0
 - optional: `amdgpu` driver (GPU load/temp) and a CPU sensor in `hwmon`/`thermal` (CPU temp)
 
 ## Installation
@@ -47,10 +46,13 @@ The plugin is submitted to the [OpenAction plugin catalogue](https://github.com/
 
 ### Option C — from source (git clone)
 
+Needs a Rust toolchain ([rustup](https://rustup.rs)).
+
 ```bash
-# 1. Clone the repo and link the plugin into OpenDeck's plugins directory
+# 1. Clone the repo, build the binary into the plugin folder and link it into OpenDeck
 git clone https://github.com/MSpiechowicz/opendeck-system-monitor.git
 cd opendeck-system-monitor
+./build-zip.sh   # builds the binary and copies it into the plugin folder
 ln -s "$PWD/io.github.mspiechowicz.systemmonitor.sdPlugin" ~/.config/opendeck/plugins/
 
 # (instead of a symlink you can copy the folder:
@@ -67,37 +69,45 @@ setsid opendeck >/dev/null 2>&1 &
 
 ## Releases (automatic)
 
-Every push to `main` that changes the plugin folder (or `build-zip.sh`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which:
+Every push to `main` that changes the plugin folder, the Rust sources (`src/`, `Cargo.*`) or `build-zip.sh` triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which:
 
-1. works out the next version with `tools/next-version.py` from the [Conventional Commits](https://www.conventionalcommits.org/) messages since the last tag: `fix:` and anything else bump the patch number, `feat:` bumps minor, and `type!:` or `BREAKING CHANGE` bumps major. If you raise `Version` in `manifest.json` yourself, that version is used as it is.
-2. writes the version into `manifest.json` and commits it back to `main` (`chore(release): vX.Y.Z`),
-3. builds `dist/SystemMonitor.zip` and publishes it as GitHub Release `vX.Y.Z`.
+1. runs the tests and builds the binary for x86_64 and aarch64 Linux,
+2. works out the next version with `tools/next-version.py` from the [Conventional Commits](https://www.conventionalcommits.org/) messages since the last tag: `fix:` and anything else bump the patch number, `feat:` bumps minor, and `type!:` or `BREAKING CHANGE` bumps major. If you raise `Version` in `manifest.json` yourself, that version is used as it is.
+3. writes the version into `manifest.json` and commits it back to `main` (`chore(release): vX.Y.Z`),
+4. builds `dist/SystemMonitor.zip` and publishes it as GitHub Release `vX.Y.Z`.
 
 OpenDeck's plugin store installs the zip from the latest release, and the download link at the top of this README always points to it.
 
 Local commands:
 
 ```bash
-./build-zip.sh             # dist/SystemMonitor.zip (the version comes from manifest.json)
+cargo test --release       # unit tests + a protocol test that plays OpenDeck against the binary
+./build-zip.sh             # builds the binary, then dist/SystemMonitor.zip (version from manifest.json)
+target/release/systemmonitor --stats   # one reading of every sensor
 tools/make-icons.sh        # renders every icon SVG to PNG (1x + @2x) and docs/store-icon.png
 python3 tools/next-version.py   # prints the version the next release would get
 ```
 
 ## How it works
 
-`run.sh` launches `plugin.js` (Node, no `npm install`), which connects to OpenDeck over a local WebSocket using the Stream Deck SDK v2 protocol.
+The plugin is a Rust binary built on the [`openaction`](https://crates.io/crates/openaction) crate, which handles the OpenAction WebSocket protocol.
 
-- **Sampling:** `plugin.js` reads `/proc` and sysfs once per second and keeps a 60 s history per metric.
-- **Frames:** about 10 times per second it renders each key with `render.js` and sends the frame as an SVG (`setImage`). The renderer is a pure function of style, history and time. Unchanged frames are skipped.
-- **Title:** the title goes to the software panel only (`setTitle` with target "software"), so it never overlaps the image on the physical key.
+- **Sampling:** `src/stats.rs` reads `/proc` and sysfs once per second, and `src/main.rs` keeps a 60 s history per metric.
+- **Frames:** about 10 times per second it renders each key with `src/render.rs` and sends the frame as an SVG (`setImage`). The renderer is a pure function of style, history and time. Unchanged frames are skipped.
+- **Title:** the value is drawn in the image, so the OpenDeck title is kept empty.
 
-`node tools/preview.js` regenerates `docs/preview.gif` (needs rsvg-convert + ImageMagick).
+`node tools/preview.js` regenerates `docs/preview.gif` with the release binary (needs rsvg-convert + ImageMagick).
 
 ## Repo layout
 
 ```
-├── .github/workflows/release.yml  # auto version + zip + GitHub Release on push to main
-├── build-zip.sh                   # packages the plugin into dist/SystemMonitor.zip
+├── .github/workflows/release.yml  # test, build, auto version + zip + GitHub Release on push to main
+├── Cargo.toml / Cargo.lock        # Rust package
+├── src/main.rs                    # OpenAction actions, 60 s history, ~10 fps frame loop
+├── src/stats.rs                   # /proc + hwmon + amdgpu sysfs reads
+├── src/render.rs                  # animated SVG frames: sparkline, liquid, liquid history
+├── tests/protocol.rs              # fake OpenDeck driving the real binary
+├── build-zip.sh                   # builds the binary and packages dist/SystemMonitor.zip
 ├── docs/store-icon.png            # icon for the plugin catalogue
 ├── tools/next-version.py          # next release version from Conventional Commits
 ├── tools/make-icons.sh            # SVG -> PNG icons
@@ -105,9 +115,7 @@ python3 tools/next-version.py   # prints the version the next release would get
 ├── docs/preview.gif, styles.png   # README previews
 └── io.github.mspiechowicz.systemmonitor.sdPlugin/
     ├── manifest.json      # plugin definition + 5 actions (UUID io.github.mspiechowicz.systemmonitor.*)
-    ├── run.sh           # launcher: finds Node ≥ 22 and scrubs AppImage/Flatpak env
-    ├── plugin.js        # /proc + sysfs reads, 60 s history, ~10 fps frame loop, SDK v2 protocol
-    ├── render.js        # animated SVG frames: sparkline, liquid, liquid history
+    ├── <target>/bin/systemmonitor  # the binary (built, not in git)
     ├── pi/inspector.html  # settings panel: animation style per key
     ├── icon.svg / icon.png  # plugin icon: usage bars + pulse line (+ @2x PNG)
     └── icons/           # action/key icons (SVG + PNG, tile style)

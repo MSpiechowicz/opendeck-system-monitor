@@ -5,7 +5,11 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { renderKey, STYLES } = require("../io.github.mspiechowicz.systemmonitor.sdPlugin/render.js");
+// The frames come from the plugin binary itself (cargo build --release first).
+const BIN = path.join(__dirname, "..", "target", "release", "systemmonitor");
+const STYLES = ["sparkline", "liquid", "liquidhistory"];
+const renderMany = (jobs) =>
+  execFileSync(BIN, ["--render-key"], { input: jobs.map((j) => JSON.stringify(j)).join("\n") + "\n" }).toString().trimEnd().split("\n");
 
 const work = fs.mkdtempSync(path.join(process.argv[2] || os.tmpdir(), "sysmon-preview-"));
 const IDS = ["cpu", "cputemp", "gpu", "gputemp", "ram"];
@@ -39,9 +43,12 @@ for (let f = 0; f < FPS * SECONDS; f++) {
   if (f % FPS === 0) for (const id of IDS) { const s = series[id]; s.v = target(id, t); s.hist.push(s.v); s.hist.shift(); }
   for (const id of IDS) { const s = series[id]; s.k = (f % FPS) / FPS; s.disp += (s.v - s.disp) * 0.25; }
   const tiles = [];
-  for (const style of STYLES) for (const id of IDS) {
+  const jobs = [];
+  for (const style of STYLES) for (const id of IDS) jobs.push({ style, metric: id, series: series[id], t });
+  const svgs = renderMany(jobs);
+  for (const [n, { style, metric: id }] of jobs.entries()) {
     const base = path.join(work, `${style}-${id}`);
-    fs.writeFileSync(base + ".svg", renderKey(style, id, series[id], t));
+    fs.writeFileSync(base + ".svg", svgs[n]);
     execFileSync("rsvg-convert", ["-w", "120", "-h", "120", base + ".svg", "-o", base + ".png"]);
     tiles.push(base + ".png");
   }
