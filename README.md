@@ -6,17 +6,22 @@
 
 ## What it shows
 
-Each action is its own key tile with an accent colour, a big value, a sub-label and a utilisation bar:
+![all three styles for every key, during a load spike](docs/preview.gif)
 
-| Action | Tile | Shows |
-|---|---|---|
-| CPU Usage | `3%` / `CPU load` (cyan) | CPU utilisation |
-| RAM Usage | `12.8` / `21% of 62 GB` (green) | used RAM in GB + % |
-| GPU Usage | `8%` / `GPU load` (orange) | GPU utilisation (amdgpu) |
-| CPU Temp | `33°C` / `CPU temp` (amber) | CPU package temp (hwmon: k10temp/coretemp/…) |
-| GPU Temp | `56°C` / `GPU temp` (red) | GPU edge temp (amdgpu) |
+There are five actions, one per metric: **CPU Usage**, **CPU Temp**, **GPU Usage**, **GPU Temp** and **RAM Usage**. Each key is animated at about 10 fps, and you choose its look in the key's settings panel:
 
-Bar colour: green < 60, amber < 85, red ≥ 85 (% or °C). Missing sensor → `--°C`; no amdgpu → GPU shows `--%`.
+| Style | What you see |
+|---|---|
+| 📈 **Sparkline** (default) | A big value over a scrolling chart of the last 60 s, with a pulsing dot on the live value. Spikes stay visible after they pass. |
+| 🌊 **Liquid** | The tile fills with liquid up to the current value. The waves get choppier when the value changes fast. |
+| 🌊📈 **Liquid history** | The liquid's surface follows the last 60 s, and the live edge ripples. |
+
+The style is saved per key, so you can mix styles on one deck. **Use this style for all System Monitor keys** in the settings panel applies it to every key at once.
+
+- **Colours:** each metric has its own accent colour (CPU cyan, CPU temp amber, GPU orange, GPU temp red, RAM green). In the liquid styles, temperatures shift towards red as they heat up.
+- **Critical:** at ≥ 85 (% or °C) the tile turns red and pulses.
+- **Values:** numbers move smoothly instead of jumping. RAM shows used GB and the % of the total.
+- **Missing sensors:** a missing sensor shows `--°C`, and with no amdgpu driver the GPU keys show `--%`.
 
 > **Upgrading from 1.x:** version 2.0.0 changed the plugin ID from `local.frogius.sysstats` to `io.github.mspiechowicz.systemmonitor`. Remove the old plugin in OpenDeck (or delete `~/.config/opendeck/plugins/local.frogius.sysstats.sdPlugin`), install 2.0.0 and put the keys on your deck again.
 
@@ -80,7 +85,13 @@ python3 tools/next-version.py   # prints the version the next release would get
 
 ## How it works
 
-`run.sh` launches `plugin.js` (Node, no `npm install`), which connects over a local WebSocket to OpenDeck (Stream Deck SDK v2 protocol) and sends each key's image as an SVG every second (`setImage`) plus the title in the software panel only (`setTitle`, target „software”, so it never overlaps the image on the physical key).
+`run.sh` launches `plugin.js` (Node, no `npm install`), which connects to OpenDeck over a local WebSocket using the Stream Deck SDK v2 protocol.
+
+- **Sampling:** `plugin.js` reads `/proc` and sysfs once per second and keeps a 60 s history per metric.
+- **Frames:** about 10 times per second it renders each key with `render.js` and sends the frame as an SVG (`setImage`). The renderer is a pure function of style, history and time. Unchanged frames are skipped.
+- **Title:** the title goes to the software panel only (`setTitle` with target "software"), so it never overlaps the image on the physical key.
+
+`node tools/preview.js` regenerates `docs/preview.gif` (needs rsvg-convert + ImageMagick).
 
 ## Repo layout
 
@@ -90,10 +101,14 @@ python3 tools/next-version.py   # prints the version the next release would get
 ├── docs/store-icon.png            # icon for the plugin catalogue
 ├── tools/next-version.py          # next release version from Conventional Commits
 ├── tools/make-icons.sh            # SVG -> PNG icons
+├── tools/preview.js               # renders docs/preview.gif (all styles, simulated load spike)
+├── docs/preview.gif, styles.png   # README previews
 └── io.github.mspiechowicz.systemmonitor.sdPlugin/
     ├── manifest.json      # plugin definition + 5 actions (UUID io.github.mspiechowicz.systemmonitor.*)
     ├── run.sh           # launcher: finds Node ≥ 22 and scrubs AppImage/Flatpak env
-    ├── plugin.js        # all logic: /proc + sysfs reads, SVG rendering, SDK v2 protocol
+    ├── plugin.js        # /proc + sysfs reads, 60 s history, ~10 fps frame loop, SDK v2 protocol
+    ├── render.js        # animated SVG frames: sparkline, liquid, liquid history
+    ├── pi/inspector.html  # settings panel: animation style per key
     ├── icon.svg / icon.png  # plugin icon: usage bars + pulse line (+ @2x PNG)
     └── icons/           # action/key icons (SVG + PNG, tile style)
 ```

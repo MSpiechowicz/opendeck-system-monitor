@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>System Monitor</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 10px 12px; font: 13px/1.4 system-ui, sans-serif; color: #e8eaed; background: transparent; }
+  .lbl { color: #9aa0a6; margin: 4px 0 6px; }
+  .seg { display: flex; background: #1b1d22; border-radius: 8px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: #c5c9cf; padding: 7px 4px; border-radius: 6px; cursor: pointer; font: inherit; }
+  .seg button:hover { background: #2a2e36; }
+  .seg button.on { background: #4cc2ff; color: #0d1117; font-weight: 700; }
+  .desc { color: #9aa0a6; margin-top: 8px; min-height: 2.8em; }
+  .all { margin-top: 10px; width: 100%; padding: 7px; border-radius: 6px; border: 1px solid #3a3f4b; background: #23262e; color: #e8eaed; cursor: pointer; font: inherit; }
+  .all:hover { border-color: #4cc2ff; }
+  .done { color: #3ddc84; font-size: 12px; margin-top: 6px; min-height: 1.2em; }
+</style>
+</head>
+<body>
+  <div class="lbl">Animation style</div>
+  <div class="seg" id="seg">
+    <button data-style="sparkline">📈 Sparkline</button>
+    <button data-style="liquid">🌊 Liquid</button>
+    <button data-style="liquidhistory">🌊📈 Liquid history</button>
+  </div>
+  <div class="desc" id="desc"></div>
+  <button class="all" id="all">Use this style for all System Monitor keys</button>
+  <div class="done" id="done"></div>
+
+<script>
+const DESC = {
+  sparkline: "Big value over a scrolling 60 s chart with a pulsing live dot.",
+  liquid: "The tile fills with waves up to the current value; waves get choppier when it changes fast.",
+  liquidhistory: "The liquid's surface follows the last 60 s; the live edge ripples.",
+};
+let ws, uuid, action, style = "sparkline";
+const $ = (id) => document.getElementById(id);
+
+function show(s) {
+  style = DESC[s] ? s : "sparkline";
+  for (const b of document.querySelectorAll("#seg button")) b.classList.toggle("on", b.dataset.style === style);
+  $("desc").textContent = DESC[style];
+}
+
+function sendToPlugin(payload) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ event: "sendToPlugin", action, context: uuid, payload }));
+}
+
+for (const b of document.querySelectorAll("#seg button")) {
+  b.addEventListener("click", () => { show(b.dataset.style); $("done").textContent = ""; sendToPlugin({ type: "setStyle", style }); });
+}
+$("all").addEventListener("click", () => {
+  sendToPlugin({ type: "applyAll", style });
+  $("done").textContent = "Applied to every System Monitor key.";
+});
+
+// Entry point called by OpenDeck / Stream Deck.
+function connectElgatoStreamDeckSocket(inPort, inUUID, inRegisterEvent, inInfo, inActionInfo) {
+  uuid = inUUID;
+  let info = {};
+  try { info = typeof inActionInfo === "string" ? JSON.parse(inActionInfo) : inActionInfo || {}; } catch {}
+  action = info.action;
+  show(info.payload && info.payload.settings && info.payload.settings.style);
+  ws = new WebSocket("ws://127.0.0.1:" + inPort);
+  ws.onopen = () => ws.send(JSON.stringify({ event: inRegisterEvent, uuid: inUUID }));
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.event === "sendToPropertyInspector" && m.payload && m.payload.type === "state") show(m.payload.style);
+    else if (m.event === "didReceiveSettings") show(m.payload && m.payload.settings && m.payload.settings.style);
+  };
+}
+show("sparkline");
+</script>
+</body>
+</html>

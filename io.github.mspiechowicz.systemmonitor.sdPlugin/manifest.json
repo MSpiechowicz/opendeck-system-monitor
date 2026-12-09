@@ -1,6 +1,6 @@
 {
   "Name": "SystemMonitor",
-  "Description": "Live CPU, RAM and GPU utilisation + CPU and GPU temperature on Stream Deck keys, with per-metric icons and bars. Linux, zero dependencies.",
+  "Description": "Live CPU, RAM and GPU usage + CPU and GPU temperature on Stream Deck keys, animated at ~10 fps: scrolling 60 s sparkline, liquid fill or liquid history, chosen per key. Linux, zero dependencies.",
   "Author": "frogius",
   "Version": "2.0.0",
   "Icon": "icon",
@@ -23,7 +23,7 @@
       "Name": "CPU Usage",
       "UUID": "io.github.mspiechowicz.systemmonitor.cpu",
       "Icon": "icons/cpu",
-      "Tooltip": "CPU utilisation in % (cyan chip key)",
+      "Tooltip": "CPU utilisation in % — animated; style per key: sparkline, liquid or liquid history",
       "Controllers": [
         "Keypad"
       ],
@@ -35,13 +35,14 @@
           "Title": "",
           "ShowTitle": false
         }
-      ]
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
     },
     {
       "Name": "CPU Temp",
       "UUID": "io.github.mspiechowicz.systemmonitor.cputemp",
       "Icon": "icons/cpu-temp",
-      "Tooltip": "CPU package temperature in °C (amber key)",
+      "Tooltip": "CPU package temperature in °C — animated; style per key: sparkline, liquid or liquid history",
       "Controllers": [
         "Keypad"
       ],
@@ -53,13 +54,14 @@
           "Title": "",
           "ShowTitle": false
         }
-      ]
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
     },
     {
       "Name": "GPU Usage",
       "UUID": "io.github.mspiechowicz.systemmonitor.gpu",
       "Icon": "icons/gpu",
-      "Tooltip": "GPU utilisation in % (orange card key)",
+      "Tooltip": "GPU utilisation in % — animated; style per key: sparkline, liquid or liquid history",
       "Controllers": [
         "Keypad"
       ],
@@ -71,13 +73,14 @@
           "Title": "",
           "ShowTitle": false
         }
-      ]
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
     },
     {
       "Name": "GPU Temp",
       "UUID": "io.github.mspiechowicz.systemmonitor.gputemp",
       "Icon": "icons/gpu-temp",
-      "Tooltip": "GPU edge temperature in °C (red key)",
+      "Tooltip": "GPU edge temperature in °C — animated; style per key: sparkline, liquid or liquid history",
       "Controllers": [
         "Keypad"
       ],
@@ -89,13 +92,14 @@
           "Title": "",
           "ShowTitle": false
         }
-      ]
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
     },
     {
       "Name": "RAM Usage",
       "UUID": "io.github.mspiechowicz.systemmonitor.ram",
       "Icon": "icons/ram",
-      "Tooltip": "RAM used/total + % (green memory key)",
+      "Tooltip": "RAM used/total + % — animated; style per key: sparkline, liquid or liquid history",
       "Controllers": [
         "Keypad"
       ],
@@ -107,7 +111,8 @@
           "Title": "",
           "ShowTitle": false
         }
-      ]
+      ],
+      "PropertyInspectorPath": "pi/inspector.html"
     }
   ]
 }

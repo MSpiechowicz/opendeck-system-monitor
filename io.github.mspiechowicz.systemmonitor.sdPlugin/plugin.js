@@ -3,8 +3,8 @@
 // ships a global WebSocket client. Reads /proc + hwmon + amdgpu sysfs only.
 //
 // Actions (manifest): io.github.mspiechowicz.systemmonitor.{cpu,ram,gpu,cputemp,gputemp}
-// Each key gets its own accent colour + label so the metric is recognisable at a glance:
-//   CPU  cyan chip   RAM  green stick   GPU  orange card   CPU temp  amber   GPU temp  red
+// Each key is animated at ~10 fps in one of three styles, chosen per key in the settings
+// panel (see render.js): sparkline (default), liquid, liquid history.
 
 const fs = require("node:fs");
 
@@ -13,7 +13,6 @@ const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^-+/, "")] = process.argv[i + 1];
 
 const log = (...m) => console.error("[systemmonitor]", ...m);
-const TICK_MS = 1000;
 const METRICS = new Set(["cpu", "ram", "gpu", "cputemp", "gputemp"]);
 
 // ---------- stats readers ----------
@@ -112,74 +111,95 @@ function readStats() {
   return { cpu: cpuPct(), cpuTemp: cpuTemp(), ram: ram(), gpu: gpu(), ts: Date.now() };
 }
 
-// ---------- visualisation ----------
-const ACCENT = { cpu: "#4cc2ff", ram: "#3ddc84", gpu: "#ff7847", cputemp: "#ffb020", gputemp: "#ff5252" };
-const BG = "#0d1117";
-const TRACK = "#23262e";
+// ---------- history + smoothed values ----------
+// One sample per second per metric (null = sensor missing), 60 s kept for the charts.
+const HIST = 60;
+const SAMPLE_MS = 1000;
+const FRAME_MS = 100; // ~10 fps animation
+const { renderKey, STYLES, valueText, METRICS: META } = require("./render.js");
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const barColor = (p) => (p < 60 ? "#3ddc84" : p < 85 ? "#ffb020" : "#ff5252");
+const series = {};
+for (const id of METRICS) series[id] = { hist: [], disp: null, v: null, k: 0, totalGB: 0 };
+let lastStats = null;
+let lastSampleAt = 0;
 
-function frame(inner, border) {
-  // Elgato-style key: dark tile + inner rounded rect with a coloured glowing border.
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">` +
-    `<rect width="144" height="144" rx="10" fill="${BG}"/>` +
-    `<rect x="9" y="9" width="126" height="126" rx="14" fill="${border}" fill-opacity="0.10" stroke="${border}" stroke-opacity="0.9" stroke-width="3"/>` +
-    inner + `</svg>`;
+function pctOrNull(n) { return n == null || !Number.isFinite(n) ? null : n; }
+
+function sample() {
+  let st;
+  try { st = readStats(); } catch (e) { log("read:", e.message); return; }
+  lastStats = st;
+  lastSampleAt = Date.now();
+  const vals = {
+    cpu: st.cpu,
+    cputemp: pctOrNull(st.cpuTemp),
+    gpu: pctOrNull(st.gpu.util),
+    gputemp: pctOrNull(st.gpu.temp),
+    ram: st.ram.pct,
+  };
+  for (const id of METRICS) {
+    const s = series[id];
+    s.v = vals[id];
+    if (!s.hist.length) s.hist = Array(HIST).fill(s.v);
+    s.hist.push(s.v);
+    if (s.hist.length > HIST) s.hist.shift();
+    if (s.disp == null || s.v == null) s.disp = s.v;
+    s.totalGB = st.ram.totalGB;
+  }
+  for (const [ctx, k] of instances) sendTitle(ctx, k.metric);
 }
 
-function bar(x, y, w, h, pct, color) {
-  const fill = Math.round(Math.max(0, Math.min(100, pct)) / 100 * w);
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 3}" fill="${TRACK}"/>` +
-    (fill > 0 ? `<rect x="${x}" y="${y}" width="${fill}" height="${h}" rx="${h / 3}" fill="${color}"/>` : "");
+function tickSmooth() {
+  const k = Math.max(0, Math.min(1, (Date.now() - lastSampleAt) / SAMPLE_MS));
+  for (const id of METRICS) {
+    const s = series[id];
+    s.k = k;
+    if (s.v != null && s.disp != null) s.disp += (s.v - s.disp) * 0.25;
+  }
 }
 
-function svgFor(metric, s) {
-  // Uniform layout for every key: coloured inner border, centred main value (auto-fit
-  // font size), centred sub-label, thin utilisation bar at the bottom — same slots always.
-  const accent = ACCENT[metric] || ACCENT.cpu;
-
-  let main, sub, pct;
-  if (metric === "cpu") { pct = s.cpu; main = `${pct}%`; sub = "CPU load"; }
-  else if (metric === "ram") { pct = s.ram.pct; main = `${s.ram.usedGB.toFixed(1)}`; sub = `${pct}% of ${s.ram.totalGB.toFixed(0)} GB`; }
-  else if (metric === "gpu") { pct = s.gpu.util ?? 0; main = `${pct}%`; sub = "GPU load"; }
-  else if (metric === "cputemp") { pct = s.cpuTemp ?? 0; main = s.cpuTemp != null ? `${s.cpuTemp.toFixed(0)}°C` : "--°C"; sub = "CPU temp"; }
-  else { pct = s.gpu.temp ?? 0; main = s.gpu.temp != null ? `${s.gpu.temp.toFixed(0)}°C` : "--°C"; sub = "GPU temp"; }
-
-  const size = Math.min(40, Math.floor(112 / (main.length * 0.58)));
-  const inner =
-    `<text x="72" y="74" fill="#e8eaed" font-size="${size}" font-weight="bold" font-family="sans-serif" text-anchor="middle">${esc(main)}</text>` +
-    `<text x="72" y="100" fill="#9aa0a6" font-size="13" font-family="sans-serif" text-anchor="middle">${esc(sub)}</text>` +
-    bar(24, 114, 96, 10, pct, barColor(pct));
-  return frame(inner, accent);
-}
-
-function titleFor(metric, s) {
-  if (metric === "cpu") return `CPU ${s.cpu}%`;
-  if (metric === "ram") return `RAM ${s.ram.usedGB.toFixed(1)}/${s.ram.totalGB.toFixed(0)}GB ${s.ram.pct}%`;
-  if (metric === "gpu") return `GPU ${s.gpu.util ?? "--"}%`;
-  if (metric === "cputemp") return `CPU ${s.cpuTemp != null ? s.cpuTemp.toFixed(0) + "°C" : "--°C"}`;
-  if (metric === "gputemp") return `GPU ${s.gpu.temp != null ? s.gpu.temp.toFixed(0) + "°C" : "--°C"}`;
-  return "SysStats";
+function titleFor(metric) {
+  const m = META[metric];
+  const vt = valueText(m, series[metric].v, series[metric].totalGB);
+  return metric === "ram" ? `RAM ${vt.main}/${Math.round(series.ram.totalGB)}GB` : `${m.label} ${vt.main}${vt.unit}`;
 }
 
 // ---------- Stream Deck SDK v2 protocol ----------
 let ws = null;
-const instances = new Map(); // context -> metric
+const instances = new Map(); // context -> { metric, style, action, lastSvg }
 
 function send(obj) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
 }
 
-function updateAll() {
-  let s;
-  try { s = readStats(); } catch (e) { console.error("[systemmonitor] read:", e.message); return; }
-  for (const [ctx, metric] of instances) {
-    // Title text goes to the SOFTWARE panel only (target 2); hardware gets an empty title
-    // (target 1) so it never overlaps the SVG image.
-    send({ event: "setTitle", context: ctx, payload: { title: titleFor(metric, s), target: 2, state: 0 } });
-    send({ event: "setTitle", context: ctx, payload: { title: "", target: 1, state: 0 } });
-    send({ event: "setImage", context: ctx, payload: { image: "data:image/svg+xml;base64," + Buffer.from(svgFor(metric, s)).toString("base64"), target: 0, state: 0 } });
+function sendTitle(ctx, metric) {
+  // Title text goes to the SOFTWARE panel only (target 2); hardware gets an empty title
+  // (target 1) so it never overlaps the image.
+  send({ event: "setTitle", context: ctx, payload: { title: titleFor(metric), target: 2, state: 0 } });
+  send({ event: "setTitle", context: ctx, payload: { title: "", target: 1, state: 0 } });
+}
+
+const cleanStyle = (s) => (STYLES.includes(s) ? s : "sparkline");
+
+function setStyle(ctx, style) {
+  const k = instances.get(ctx);
+  if (!k) return;
+  k.style = cleanStyle(style);
+  k.lastSvg = "";
+  send({ event: "setSettings", context: ctx, payload: { style: k.style } });
+  send({ event: "sendToPropertyInspector", action: k.action, context: ctx, payload: { type: "state", style: k.style } });
+}
+
+function renderAll() {
+  if (!lastStats) return;
+  tickSmooth();
+  const t = Date.now() / 1000;
+  for (const [ctx, k] of instances) {
+    let svg;
+    try { svg = renderKey(k.style, k.metric, series[k.metric], t); } catch (e) { log("render:", e.message); continue; }
+    if (svg === k.lastSvg) continue;
+    k.lastSvg = svg;
+    send({ event: "setImage", context: ctx, payload: { image: "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64"), target: 0, state: 0 } });
   }
 }
 
@@ -188,16 +208,40 @@ function handle(msg) {
   switch (event) {
     case "willAppear": {
       const metric = String(msg.action || payload.action || "").split(".").pop();
-      instances.set(context, METRICS.has(metric) ? metric : "cpu");
-      log("willAppear", context, instances.get(context));
-      updateAll();
+      const k = {
+        metric: METRICS.has(metric) ? metric : "cpu",
+        style: cleanStyle(payload.settings && payload.settings.style),
+        action: msg.action,
+        lastSvg: "",
+      };
+      instances.set(context, k);
+      log("willAppear", context, k.metric, k.style);
+      if (lastStats) sendTitle(context, k.metric);
       break;
     }
     case "willDisappear":
       instances.delete(context);
       break;
+    case "didReceiveSettings":
+      if (instances.has(context)) {
+        const k = instances.get(context);
+        k.style = cleanStyle(payload.settings && payload.settings.style);
+        k.lastSvg = "";
+      }
+      break;
+    case "propertyInspectorDidAppear": {
+      const k = instances.get(context);
+      if (k) send({ event: "sendToPropertyInspector", action: k.action, context, payload: { type: "state", style: k.style } });
+      break;
+    }
+    case "sendToPlugin": {
+      const p = payload || {};
+      if (p.type === "setStyle") setStyle(context, p.style);
+      else if (p.type === "applyAll") for (const ctx of instances.keys()) setStyle(ctx, p.style);
+      break;
+    }
     default:
-      break; // keyDown/keyUp/didReceiveSettings/... — nothing to do
+      break; // keyDown/keyUp/... — nothing to do
   }
 }
 
@@ -209,9 +253,10 @@ function connect() {
   ws = new WebSocket(`ws://127.0.0.1:${args.port}`);
   ws.addEventListener("open", () => {
     ws.send(JSON.stringify({ event: args.registerEvent, uuid: args.pluginUUID }));
-    log("registered", args.pluginUUID, "| sample:", JSON.stringify(readStats()));
-    setInterval(updateAll, TICK_MS);
-    updateAll();
+    log("registered", args.pluginUUID);
+    sample();
+    setInterval(sample, SAMPLE_MS);
+    setInterval(renderAll, FRAME_MS);
   });
   ws.addEventListener("message", (e) => {
     let msg;
@@ -222,4 +267,4 @@ function connect() {
   ws.addEventListener("error", () => {});
 }
 
-connect();
+if (require.main === module) connect();
